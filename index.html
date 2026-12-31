@@ -48,12 +48,13 @@ td.bad{background:var(--err-bg);color:var(--err-fg);font-weight:700}
 .memo{color:var(--muted);font-size:.82rem}
 @media print{nav,.bar,.noprint{display:none!important}body{background:#fff;color:#000}.wrap{padding:0}.scroll{overflow:visible}}
 
-#login{max-width:430px;margin:8vh auto 0;width:100%}#login input{width:100%}</style></head><body><div class="wrap">
-<header><h1>京町亭 freee照合</h1><span class="hint" id="status" role="status"></span></header>
+#login{max-width:430px;margin:8vh auto 0;width:100%}#login input[type=password]{width:100%}</style></head><body><div class="wrap">
+<header><h1>京町亭 freee照合</h1><span class="row"><span class="hint" id="status" role="status"></span><button class="sm" id="out" hidden>ログアウト</button></span></header>
 <form class="card" id="login" hidden>
   <h2 id="lt"></h2><p class="hint" id="lh"></p>
   <input type="password" id="pw" aria-label="合言葉" placeholder="合言葉" autocomplete="current-password">
   <input type="password" id="pw2" aria-label="合言葉（確認）" placeholder="もう一度入力" autocomplete="new-password" hidden>
+  <label><input type="checkbox" id="keep" checked> このPCでは次から入力しない</label>
   <button class="primary" id="go">開く</button><span id="lm" role="alert"></span>
 </form>
 <div id="app" class="wrap" style="padding:0;margin:0;max-width:none" hidden>
@@ -326,17 +327,28 @@ function renderCmpAll(){renderCmp();const n=Object.values(saved).filter(v=>v.rec
     try{for(const v of n)await rm(fileOf(v.rec.ym,v.rec.name))}catch(e){alert("削除できませんでした。"+e.message)}ymCmp=null;await refresh();renderAll()}}
 function setTab(t){tab=t;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));$("#paste").hidden=t!=="paste";$("#cmp").hidden=t!=="cmp"}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
-/* ===== 合言葉 ===== */
+/* ===== 合言葉 =====
+   「次から入力しない」：合言葉は保存せず、取り出せない形の鍵をこのブラウザの中だけに残す */
 let salt=null;
+function kv(mode,fn){return new Promise((ok,ng)=>{const r=indexedDB.open("kyomachi-freee-web",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onerror=()=>ng(r.error);
+  r.onsuccess=()=>{try{const x=r.result.transaction("kv",mode),q=fn(x.objectStore("kv"));x.oncomplete=()=>{r.result.close();ok(q.result)};x.onerror=x.onabort=()=>ng(x.error)}catch(e){r.result.close();ng(e)}}})}
+const forget=()=>kv("readwrite",s=>s.delete("auth")).catch(()=>{});
+async function enter(d){token=d.token;key=d.key;macKey=d.mac;try{await refresh()}catch(e){token="";throw e}
+  ready=true;$("#login").hidden=true;$("#app").hidden=false;$("#out").hidden=false;setTab("paste");renderAll()}
+$("#out").onclick=async()=>{if(!confirm("このPCからログアウトしますか？\n次に開くときは合言葉が必要です。"))return;await forget();location.reload()};
 $("#login").onsubmit=async e=>{e.preventDefault();const pw=$("#pw").value,m=$("#lm");
   if(!salt){if(nk(pw).trim().length<4){m.textContent="4文字以上にしてください。";return}if(pw!==$("#pw2").value){m.textContent="2つの合言葉が違います。";return}}
   $("#go").disabled=true;m.textContent="確認中…";
   try{const s=salt||hex(crypto.getRandomValues(new Uint8Array(16))),d=await derive(pw,s);
     if(!salt&&!await rpc("kmt_freee_init",{p_salt:s,p_token:d.token})){salt=await rpc("kmt_freee_salt");showLogin();throw new Error("合言葉はすでに決められています。その合言葉を入れてください。")}
-    token=d.token;key=d.key;macKey=d.mac;await refresh();ready=true;$("#pw").value=$("#pw2").value="";m.textContent="";$("#login").hidden=true;$("#app").hidden=false;setTab("paste");renderAll()}
-  catch(x){token="";m.textContent=x.message}$("#go").disabled=false};
+    salt=s;await enter(d);$("#pw").value=$("#pw2").value="";m.textContent="";
+    if($("#keep").checked)await kv("readwrite",x=>x.put({salt:s,...d},"auth")).catch(()=>setStatus("このブラウザでは記憶できませんでした"));else await forget()}
+  catch(x){m.textContent=x.message}$("#go").disabled=false};
 function showLogin(){$("#login").hidden=false;const n=!salt;$("#lt").textContent=n?"最初に合言葉を決めてください":"合言葉を入れてください";$("#pw2").hidden=!n;$("#go").textContent=n?"この合言葉で始める":"開く";
   $("#lh").textContent=n?"4文字以上。長いほど安全です（数字だけ・誕生日・電話番号は避けてください）。忘れると保存済みのデータは読めなくなります。":""}
 setInterval(()=>{if(ready&&!document.hidden&&!busy&&document.activeElement?.tagName!=="SELECT")refresh().catch(e=>setStatus(e.message))},30000);
-(async()=>{try{salt=await rpc("kmt_freee_salt");showLogin()}catch(e){setStatus(e.message)}})();
+(async()=>{try{salt=await rpc("kmt_freee_salt")}catch(e){setStatus(e.message);return}
+  let a=null;try{a=await kv("readonly",s=>s.get("auth"))}catch(e){}
+  if(a&&salt&&a.salt===salt){try{await enter(a);return}catch(e){if(/違います/.test(e.message))await forget();showLogin();$("#lm").textContent=e.message;return}}
+  if(a)await forget();showLogin()})();
 </script></body></html>
