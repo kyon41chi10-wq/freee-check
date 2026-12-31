@@ -234,7 +234,8 @@ const b64=u=>{let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...
 let token="",key=null,macKey=null;
 async function rpc(fn,args={}){
   let r;try{r=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify(args),cache:"no-store"})}catch(e){throw new Error("インターネットにつながりません。")}
-  const t=await r.text();if(!r.ok)throw new Error(t.includes("bad_password")?"合言葉が違います。":"保存場所でエラーが起きました（"+r.status+"）。");return t?JSON.parse(t):null}
+  const t=await r.text();if(!r.ok)throw new Error("保存場所でエラーが起きました（"+r.status+"）。");const j=t?JSON.parse(t):null;
+  if(j&&j.error)throw new Error(j.error==="locked"?"合言葉の間違いが続いたため、いまは開けません。1時間ほど待ってからもう一度試してください。":"合言葉が違います。");return j}
 async function derive(pw,salt){
   const base=await crypto.subtle.importKey("raw",te.encode(nk(pw).trim()),"PBKDF2",false,["deriveBits"]);
   const b=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-512",salt:te.encode(salt),iterations:400000},base,768));
@@ -328,14 +329,14 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>setTab(b.datase
 /* ===== 合言葉 ===== */
 let salt=null;
 $("#login").onsubmit=async e=>{e.preventDefault();const pw=$("#pw").value,m=$("#lm");
-  if(!salt){if(nk(pw).trim().length<12){m.textContent="12文字以上にしてください。";return}if(pw!==$("#pw2").value){m.textContent="2つの合言葉が違います。";return}}
+  if(!salt){if(nk(pw).trim().length<4){m.textContent="4文字以上にしてください。";return}if(pw!==$("#pw2").value){m.textContent="2つの合言葉が違います。";return}}
   $("#go").disabled=true;m.textContent="確認中…";
   try{const s=salt||hex(crypto.getRandomValues(new Uint8Array(16))),d=await derive(pw,s);
     if(!salt&&!await rpc("kmt_freee_init",{p_salt:s,p_token:d.token})){salt=await rpc("kmt_freee_salt");showLogin();throw new Error("合言葉はすでに決められています。その合言葉を入れてください。")}
     token=d.token;key=d.key;macKey=d.mac;await refresh();ready=true;$("#pw").value=$("#pw2").value="";m.textContent="";$("#login").hidden=true;$("#app").hidden=false;setTab("paste");renderAll()}
   catch(x){token="";m.textContent=x.message}$("#go").disabled=false};
 function showLogin(){$("#login").hidden=false;const n=!salt;$("#lt").textContent=n?"最初に合言葉を決めてください":"合言葉を入れてください";$("#pw2").hidden=!n;$("#go").textContent=n?"この合言葉で始める":"開く";
-  $("#lh").textContent=n?"12文字以上（15文字以上がおすすめ）。忘れると保存済みのデータは読めなくなります。":""}
+  $("#lh").textContent=n?"4文字以上。長いほど安全です（数字だけ・誕生日・電話番号は避けてください）。忘れると保存済みのデータは読めなくなります。":""}
 setInterval(()=>{if(ready&&!document.hidden&&!busy&&document.activeElement?.tagName!=="SELECT")refresh().catch(e=>setStatus(e.message))},30000);
 (async()=>{try{salt=await rpc("kmt_freee_salt");showLogin()}catch(e){setStatus(e.message)}})();
 </script></body></html>
