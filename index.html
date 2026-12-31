@@ -48,6 +48,14 @@ td.bad{background:var(--err-bg);color:var(--err-fg);font-weight:700}
 .memo{color:var(--muted);font-size:.82rem}
 @media print{nav,.bar,.noprint{display:none!important}body{background:#fff;color:#000}.wrap{padding:0}.scroll{overflow:visible}}
 
+.wrap{max-width:1900px}.gridsec{display:flex;flex-direction:column;gap:8px;min-width:0}
+.grid{font-size:.69rem;line-height:1.25;border-collapse:separate;border-spacing:0}.grid th,.grid td{padding:2px 1px;border-right:1px solid var(--line);min-width:32px}
+.grid .nm{position:sticky;left:0;z-index:2;background:var(--surface);min-width:84px;font-size:.82rem}.grid thead .nm{background:var(--surface2);z-index:3}
+.grid .lb{font-weight:400;color:var(--muted);font-size:.68rem;min-width:30px}.grid tbody tr:last-child>*,.grid tbody .nm,.grid tbody .tt{border-bottom:2px solid var(--muted)}
+.grid tbody tr:first-child td{font-weight:700}.grid td small{display:block;font-size:.92em;font-weight:700;color:var(--err)}
+.grid td.ng,.lg.ng{background:var(--err-bg)}.grid td.ck,.lg.ck{background:var(--warn-bg);color:var(--warn-fg)}.lg{padding:0 6px;border-radius:4px}
+.grid td.hit{cursor:pointer}.grid td.on{box-shadow:inset 0 0 0 2px var(--accent)}.grid .tt{font-size:.82rem;font-weight:700}.grid .tag{padding:1px 6px;font-size:.72rem}
+@media print{@page{size:A3 landscape;margin:7mm}header{display:none}.grid{font-size:7.5pt}.grid th,.grid td{min-width:0;padding:1px 2px}.grid .nm{position:static}.grid tbody{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}#gInfo{display:none}.grid td.on{box-shadow:none}}
 #login{max-width:430px;margin:8vh auto 0;width:100%}#login input[type=password]{width:100%}</style></head><body><div class="wrap">
 <header><h1>京町亭 freee照合</h1><span class="row"><span class="hint" id="status" role="status"></span><button class="sm" id="out" hidden>ログアウト</button></span></header>
 <form class="card" id="login" hidden>
@@ -321,7 +329,42 @@ function renderCmp(){
   $("#cBk").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!j||!j.months||j.app!=="kyomachi-getsumatsu")throw 0;gm=j;gmSrc="backup";renderAll()}catch(_){alert("月末集計のバックアップではありません。")}};
 }
 
-function renderCmpAll(){renderCmp();const n=Object.values(saved).filter(v=>v.rec.ym===ymCmp);if(!n.length)return;
+/* ===== 横並びの照合表（残業カウントと同じ並び）。大きい字＝月末集計、下の小さい字＝freee ===== */
+let gridDay=null,listOpen=false;
+const clk=v=>Math.floor((v%1440)/60)+":"+p2(v%60),dec1=v=>String(Math.round(v/60*100)/100);
+function gridRows(){const M=gm?.months?.[ymCmp];
+  return staffNames(ymCmp).map(n=>{const s=saved[fileOf(ymCmp,n)],row=M?.rows.find(r=>norm(r.name)===norm(n));return {n,s,row,c:s||row?compare(ymCmp,s?s.P:null,M,row,gm?.settings||{}):null}}).filter(x=>x.c)}
+function gridHtml(L){
+  const [y,mo]=ymCmp.split("-").map(Number),n=new Date(y,mo,0).getDate(),ds=Array.from({length:n},(_,i)=>({d:i+1,w:new Date(y,mo-1,i+1).getDay()}));
+  const cell=(main,sub,cls)=>`<td class="${cls}"><span>${esc(main)}</span>${sub==null?"":`<small>${esc(sub===""?"－":sub)}</small>`}</td>`;
+  const ROWS=[
+    ["勤務",r=>[r.g?r.g.code||"休":fName(r.f),r.bad.code?fName(r.f):null]],
+    ["開始",r=>{const a=r.g?r.g.start:r.f.s!=null?clk(r.f.s):"",b=r.f&&r.f.s!=null?clk(r.f.s):"";return [a,r.bad.code&&a!==b?b:null]}],
+    ["終了",r=>{const a=r.g?r.g.end:r.f.e!=null?clk(r.f.e):"",b=r.f&&r.f.e!=null?clk(r.f.e):"";return [a,r.bad.code&&a!==b?b:null]}],
+    ["実働",r=>{const v=r.g?r.g.min:fMin(r.f);return [v?dec1(v):"",r.bad.min?dec1(fMin(r.f)):null]}],
+    ["残業",r=>{const v=r.g?r.g.over:fOver(r.f);return [v?dec1(v):"",r.bad.over?dec1(fOver(r.f)):null]}]];
+  const body=L.map(({n:nm,s,row,c},pi)=>{const t=c.tot;
+    const tot=(g,f)=>{const a=row?g:f,df=row&&s&&g!==f;return `<td rowspan="5" class="tt${df?" ng":""}"><span>${dec1(a)}</span>${df?`<small>${dec1(f)}</small>`:""}</td>`};
+    const res=!s?`<span class="tag">freee未送信</span>`:!row?`<span class="tag">照合前</span>`:c.ng?`<span class="tag ng">相違${c.ng}日</span>`:`<span class="tag ok">一致</span>`;
+    return `<tbody>${ROWS.map(([lab,fn],ri)=>`<tr>${ri?"":`<th rowspan="5" class="nm">${esc(nm)}<br>${res}${c.ck?` <span class="tag ck">※${c.ck}日</span>`:""}</th>`}<th class="lb">${lab}</th>${c.days.map(r=>{
+      if(!r.f&&!r.g)return "<td></td>";const [a,b]=fn(r),ck=ri===0&&r.ck.length;
+      return cell(a+(ck?"※":""),b,[b!=null?"ng":ck?"ck":"",(r.ng.length||r.ck.length)?"hit":"",gridDay&&gridDay[0]===nm&&gridDay[1]===r.d?"on":""].join(" ").trim()).replace("<td ",`<td data-p="${pi}" data-d="${r.d}" `)}).join("")}${ri?"":tot(t.gMin,t.fMin)+tot(t.gOver,t.fOver)}</tr>`).join("")}</tbody>`}).join("");
+  return `<div class="row" style="justify-content:space-between"><h2>照合表　${labelYM(ymCmp)}</h2><button class="noprint" id="gPr">印刷（A3横）</button></div>
+   <p class="hint">大きい字＝月末集計　／　<span class="lg ng">色付き</span>＝相違（下の小さい字がfreeeの値）　／　<span class="lg ck">※</span>＝freee側の要確認<span class="noprint">　／　色付きのマスを押すと内容が出ます</span></p>
+   <div class="scroll"><table class="grid"><thead><tr><th class="nm">氏名</th><th class="lb"></th>${ds.map(x=>`<th class="${dayCls(x.w)}">${x.d}<br>${DOW[x.w]}</th>`).join("")}<th>実働<br>合計</th><th>残業<br>合計</th></tr></thead>${body}</table></div><div id="gInfo"></div>`;
+}
+function gridInfo(L){const b=$("#gInfo"),x=gridDay&&L.find(p=>p.n===gridDay[0]),r=x&&x.c.days[gridDay[1]-1];if(!r){b.innerHTML="";return}
+  b.innerHTML=`<div class="card"><b>${esc(x.n)}　${r.d}日（${DOW[r.w]}）</b><div>${r.ng.map(t=>`<div><span class="tag ng">相違</span> ${esc(t)}</div>`).join("")}${r.ck.map(t=>`<div><span class="tag ck">要確認</span> ${esc(t)}</div>`).join("")}</div>${r.f?`<div class="hint">freeeの打刻：${fPunch(r.f)||"なし"}${r.f.memo?`　／　備考：${esc(r.f.memo)}`:""}</div>`:""}</div>`}
+function renderGrid(){
+  const el=$("#cmp"),kids=[...el.children],i=kids.findIndex(k=>k.classList.contains("scroll"));if(i<0)return;
+  const L=gridRows(),g=document.createElement("section");g.className="gridsec";g.innerHTML=gridHtml(L);
+  const dt=document.createElement("details");dt.className="noprint";dt.open=listOpen;dt.innerHTML="<summary>相違を一覧で見る</summary>";const inn=document.createElement("div");inn.className="wrap";inn.style.cssText="padding:10px 0 0;margin:0;max-width:none";kids.slice(i).forEach(k=>inn.append(k));dt.append(inn);dt.ontoggle=()=>{listOpen=dt.open};
+  kids.slice(0,i).forEach(k=>{if(k.classList.contains("row"))k.classList.add("noprint")});el.append(g,dt);
+  $("#gPr").onclick=()=>print();gridInfo(L);
+  g.querySelectorAll("td.hit").forEach(td=>td.onclick=()=>{gridDay=[L[+td.dataset.p].n,+td.dataset.d];g.querySelectorAll("td.on").forEach(x=>x.classList.remove("on"));g.querySelectorAll(`td[data-p="${td.dataset.p}"][data-d="${td.dataset.d}"]`).forEach(x=>x.classList.add("on"));gridInfo(L)});
+}
+
+function renderCmpAll(){renderCmp();renderGrid();const n=Object.values(saved).filter(v=>v.rec.ym===ymCmp);if(!n.length)return;
   const d=document.createElement("div");d.className="noprint";d.innerHTML=`<button class="sm" id="cDel">${labelYM(ymCmp)}の${n.length}人分をネットから削除</button>`;$("#cmp").append(d);
   $("#cDel").onclick=async()=>{if(!confirm(`${labelYM(ymCmp)}の${n.length}人分を、ネットの保存場所から削除しますか？\n照合が終わってから消してください（元に戻せません）。`))return;
     try{for(const v of n)await rm(fileOf(v.rec.ym,v.rec.name))}catch(e){alert("削除できませんでした。"+e.message)}ymCmp=null;await refresh();renderAll()}}
