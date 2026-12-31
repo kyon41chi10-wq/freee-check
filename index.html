@@ -55,11 +55,15 @@ td.bad{background:var(--err-bg);color:var(--err-fg);font-weight:700}
 .grid tbody tr:first-child td{font-weight:700}.grid td small{display:block;font-size:.92em;font-weight:700;color:var(--err)}
 .grid td.ng,.lg.ng{background:var(--err-bg)}.grid td.ck,.lg.ck{background:var(--warn-bg);color:var(--warn-fg)}.lg{padding:0 6px;border-radius:4px}
 .grid td.hit{cursor:pointer}.grid td.on{box-shadow:inset 0 0 0 2px var(--accent)}.grid .tt{font-size:.82rem;font-weight:700}.grid .tag{padding:1px 6px;font-size:.72rem}
-@media print{@page{size:A3 landscape;margin:7mm}header{display:none}.grid{font-size:7.5pt}.grid th,.grid td{min-width:0;padding:1px 2px}.grid .nm{position:static}.grid tbody{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}#gInfo{display:none}.dl{font-size:8pt}.dl tr{break-inside:avoid}.grid td.on{box-shadow:none}}
+@media print{@page{size:A3 landscape;margin:7mm}header{display:none}.pg1 .grid{font-size:8pt;line-height:1.15}.pg1 .grid th{min-width:0;padding:0 2px}.pg1 .grid td{min-width:0;padding:0 2px;white-space:normal}.pg1 .grid td>*{display:inline-block;white-space:nowrap}.pg1 .grid td>small{display:inline-block;margin-left:3px}.pg1 .grid .pl{display:inline-block;line-height:1.05;margin:0 0 0 2px}.pg1 .grid .tag{padding:0 5px;line-height:1.15}.pg1 .grid .nm{position:static}#app,#cmp,.gridsec{display:block}.pg1{zoom:var(--pz,1);break-inside:avoid}.pg2{break-before:page}.pg2 h2{break-after:avoid}.grid tbody{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}#gInfo{display:none}.dl{font-size:8pt}.dl tr{break-inside:avoid}.grid td.on{box-shadow:none}}
 :root{--pd-bg:#d9e4fb;--pd-fg:#1f4796}@media (prefers-color-scheme:dark){:root{--pd-bg:#26396b;--pd-fg:#c3d4ff}}
 .grid td.pd,.lg.pd,.tag.pd{background:var(--pd-bg);color:var(--pd-fg)}.lg.pd{font-weight:700}.grid .pl{display:block;font-size:.6rem;line-height:1.3;background:var(--pd-fg);color:var(--pd-bg);border-radius:3px;margin-top:1px;white-space:nowrap}.pdb{border:2px solid var(--pd-fg)}
 #tip{position:fixed;z-index:50;max-width:min(460px,calc(100vw - 16px));background:var(--surface);border:2px solid var(--accent);border-radius:8px;padding:8px 12px;font-size:.88rem;line-height:1.6;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}@media print{#tip{display:none}}
 .mk{font-style:normal}
+.parts .tag{margin:1px}.dl td.parts{white-space:normal;min-width:7em}
+.pg1,.pg2{display:flex;flex-direction:column;gap:8px;min-width:0}
+/* 印刷時の高さを測るための見た目（印刷用の指定と同じ） */
+.pm{position:absolute;left:0;top:0;width:1534px;visibility:hidden}.pm .noprint{display:none}.pm .scroll{overflow:visible}.pm .grid{font-size:8pt;line-height:1.15}.pm .grid th{min-width:0;padding:0 2px}.pm .grid td{min-width:0;padding:0 2px;white-space:normal}.pm .grid td>*{display:inline-block;white-space:nowrap}.pm .grid td>small{display:inline-block;margin-left:3px}.pm .grid .pl{display:inline-block;line-height:1.05;margin:0 0 0 2px}.pm .grid .tag{padding:0 5px;line-height:1.15}.pm .grid .nm{position:static}
 #login{max-width:430px;margin:8vh auto 0;width:100%}#login input[type=password]{width:100%}</style></head><body><div class="wrap">
 <header><h1>京町亭 freee照合</h1><span class="row"><span class="hint" id="status" role="status"></span><button class="sm" id="out" hidden>ログアウト</button></span></header>
 <form class="card" id="login" hidden>
@@ -209,7 +213,7 @@ function compare(ym,P,M,row,settings){
         R.ng.push(`勤務：月末集計 ${sp(gc,gs,gs!=null&&ge<=gs?ge+1440:ge)} ⇔ freee ${sp(fc,f.shift?f.s:null,f.e)}`);
         R.ng.push(gp===gc?"月末集計は元の勤務のままです。変更の入れ忘れか、freeeの間違いか確認してください":fc===gp?`月末集計は 元の ${gp} → ${gc} に変更済みですが、freeeは元の ${gp} のままです`:`月末集計は 元の ${gp} → ${gc} に変更済みですが、freeeはどちらとも違います`)}
       if(!open){
-        const a=fMin(f),b=g.min;if(a!==b){R.bad.min=1;R.ng.push(`労働時間：freeeが ${hm(Math.abs(a-b))} ${a>b?"多い":"少ない"}（月末集計 ${hm(b)}／freee ${hm(a)}）${same&&g.start?`。時間は 月末集計 ${g.start}～${g.end}${f.pairs.length?`、freeeの打刻 ${f.pairs.map(p=>clock(p[0])+"～"+clock(p[1])).join("、")}`:""}`:""}`)}
+        const a=fMin(f),b=g.min;timeDiff(R,f,g,same,a-b);if(a!==b){R.bad.min=1;R.ng.push(`実働：freeeが ${hm(Math.abs(a-b))} ${a>b?"多い":"少ない"}（月末集計 ${hm(b)}／freee ${hm(a)}）`)}
         const oa=fOver(f);if(oa!==g.over){R.bad.over=1;R.ng.push(`残業：freeeが ${hm(Math.abs(oa-g.over))} ${oa>g.over?"多い":"少ない"}（月末集計 ${hm(g.over)}／freee ${hm(oa)}）`)}
       }
     }
@@ -219,6 +223,23 @@ function compare(ym,P,M,row,settings){
   for(let i=0;i+1<out.length;i++){const a=out[i],b=out[i+1];if(a.f&&b.f&&a.g&&b.g&&fOver(a.f)>a.g.over&&b.g.over>fOver(b.f)){
     a.ng.push(`翌日（${mo}/${b.d}）の月末集計に残業 ${hm(b.g.over)} があります。日付の付け方の違いかもしれません`)}}
   return {days:out,tot,ng:out.filter(r=>r.ng.length).length,ck:out.filter(r=>r.ck.length).length};
+}
+// 開始・終了のどちらが違うか。勤務が違う日はシフトの時刻、同じ勤務の日は打刻と月末集計の時刻を比べる
+function timeDiff(R,f,g,same,df){
+  const gs=toMin(g.start);let ge=toMin(g.end);if(gs!=null&&ge!=null&&ge<=gs)ge+=1440;
+  const set=(k,v)=>{R.bad[k]=1;R[k==="s"?"fs":"fe"]=v};
+  if(!same){const a=f.shift?f.s:null,b=f.shift?f.e:null;if(a!==gs)set("s",a);if(b!==ge)set("e",b);return}
+  if(!f.pairs.length)return;
+  const ts=Math.min(...f.pairs.map(p=>p[0])),te=Math.max(...f.pairs.map(p=>p[1]));
+  if(gs==null||ge==null){if(df){set("s",ts);set("e",te);R.ng.push(`開始・終了：月末集計 なし ⇔ freeeの打刻 ${clock(ts)}～${clock(te)}`)}return}
+  let s=false,e=false;
+  if(df){ // 多い（少ない）分の理由になる向きのずれだけを見る
+    const a=df>0?gs-ts:ts-gs,b=df>0?te-ge:ge-te,big=Math.max(a,b),ok=Math.max(a,0)+Math.max(b,0)+15>=Math.abs(df);
+    s=a>GAP||(ok&&a===big);e=b>GAP||(ok&&b===big);
+    if(!ok)R.ng.push("開始・終了の差だけでは実働の差を説明できません。休憩時間などを確認してください");
+  }else if(f.shift&&(gs!==f.s||ge!==f.e)&&Math.abs(ts-gs)>GAP){s=true;e=Math.abs(te-ge)>GAP} // 月末集計で時刻を直したが、打刻と合わない
+  const say=(l,g0,t)=>`${l}：月末集計 ${clock(g0)} ⇔ freeeの打刻 ${clock(t)}（${hm(Math.abs(t-g0))} ${t<g0?"早い":"遅い"}）`;
+  if(s){set("s",ts);R.ng.push(say("開始",gs,ts))}if(e){set("e",te);R.ng.push(say("終了",ge,te))}
 }
 function flags(f,R,open){
   if(f.pend.length)R.ck.push(`申請中（${f.pend.join("・")}）`);
@@ -338,6 +359,7 @@ function renderCmp(){
 /* ===== 横並びの照合表（残業カウントと同じ並び）。大きい字＝月末集計、下の小さい字＝freee ===== */
 const hasMemo=r=>!!(r.f&&r.f.memo); // freeeの備考に何か入っている日
 const isPend=r=>!!(r.f&&r.f.pend.length),others=r=>r.ck.filter(t=>!t.startsWith("申請中")); // 申請中は要確認と分けて見せる
+const PARTS=[["勤務","code"],["開始","s"],["終了","e"],["実働","min"],["残業","over"]],partTags=r=>PARTS.filter(p=>r.bad[p[1]]).map(p=>`<span class="tag ng">${p[0]}</span>`).join(""); // どの項目が違うか
 let gridDay=null,listOpen=false;
 const clk=v=>Math.floor((v%1440)/60)+":"+p2(v%60),dec1=v=>String(Math.round(v/60*100)/100);
 function gridRows(){const M=gm?.months?.[ymCmp];
@@ -347,8 +369,8 @@ function gridHtml(L){
   const cell=(main,sub,cls,pend,memo)=>`<td class="${cls}"><span>${esc(main)}${memo?'<i class="mk">※</i>':""}</span>${sub==null?"":`<small>${esc(sub===""?"－":sub)}</small>`}${pend?'<b class="pl">申請中</b>':""}</td>`;
   const ROWS=[
     ["勤務",r=>[r.g?r.g.code||"休":fName(r.f),r.bad.code?fName(r.f):null]],
-    ["開始",r=>{const a=r.g?r.g.start:r.f.s!=null?clk(r.f.s):"",b=r.f&&r.f.s!=null?clk(r.f.s):"";return [a,r.bad.code&&a!==b?b:null]}],
-    ["終了",r=>{const a=r.g?r.g.end:r.f.e!=null?clk(r.f.e):"",b=r.f&&r.f.e!=null?clk(r.f.e):"";return [a,r.bad.code&&a!==b?b:null]}],
+    ["開始",r=>{const a=r.g?r.g.start:r.f.s!=null?clk(r.f.s):"";return [a,r.bad.s?(r.fs!=null?clk(r.fs):""):null]}],
+    ["終了",r=>{const a=r.g?r.g.end:r.f.e!=null?clk(r.f.e):"";return [a,r.bad.e?(r.fe!=null?clk(r.fe):""):null]}],
     ["実働",r=>{const v=r.g?r.g.min:fMin(r.f);return [v?dec1(v):"",r.bad.min?dec1(fMin(r.f)):null]}],
     ["残業",r=>{const v=r.g?r.g.over:fOver(r.f);return [v?dec1(v):"",r.bad.over?dec1(fOver(r.f)):null]}]];
   const body=L.map(({n:nm,s,row,c},pi)=>{const t=c.tot,np=c.days.filter(isPend).length,nc=c.days.filter(r=>others(r).length).length;
@@ -357,9 +379,10 @@ function gridHtml(L){
     return `<tbody>${ROWS.map(([lab,fn],ri)=>`<tr>${ri?"":`<th rowspan="5" class="nm">${esc(nm)}<br>${res}${np?`<br><span class="tag pd">申請中${np}日</span>`:""}${nc?`<br><span class="tag ck">要確認${nc}日</span>`:""}</th>`}<th class="lb">${lab}</th>${c.days.map(r=>{
       if(!r.f&&!r.g)return "<td></td>";const [a,b]=fn(r),ck=ri===0&&others(r).length,pd=ri===0&&isPend(r),mm=ri===0&&hasMemo(r);
       return cell(a,b,[b!=null?"ng":pd?"pd":ck?"ck":"",(r.ng.length||r.ck.length||hasMemo(r))?"hit":"",gridDay&&gridDay[0]===nm&&gridDay[1]===r.d?"on":""].join(" ").trim(),pd,mm).replace("<td ",`<td data-p="${pi}" data-d="${r.d}" `)}).join("")}${ri?"":tot(t.gMin,t.fMin,"実働")+tot(t.gOver,t.fOver,"残業")}</tr>`).join("")}</tbody>`}).join("");
-  return `<div class="row" style="justify-content:space-between"><h2>照合表　${labelYM(ymCmp)}</h2><button class="noprint" id="gPr">印刷（A3横）</button></div>
-   <p class="hint">大きい字＝月末集計　／　<span class="lg ng">色付き</span>＝相違（下の小さい字がfreeeの値）　／　<span class="lg pd">申請中</span>＝freeeでまだ承認されていない　／　<span class="lg ck">オレンジ</span>＝freee側の要確認　／　※＝freeeの備考あり<span class="noprint">　／　印や色の付いたマスにカーソルを合わせると内容が出ます</span></p>
-   <div class="scroll"><table class="grid"><thead><tr><th class="nm">氏名</th><th class="lb"></th>${ds.map(x=>`<th class="${dayCls(x.w)}">${x.d}<br>${DOW[x.w]}</th>`).join("")}<th>実働<br>合計</th><th>残業<br>合計</th></tr></thead>${body}</table></div><div id="gInfo"></div>${pendList(L)}${diffList(L)}${memoList(L)}`;
+  const lists=pendList(L)+diffList(L)+memoList(L);
+  return `<div class="pg1"><div class="row" style="justify-content:space-between"><h2>照合表　${labelYM(ymCmp)}</h2><button class="noprint" id="gPr">印刷（A3横）</button></div>
+   <p class="hint">大きい字＝月末集計　／　<span class="lg ng">色付き</span>＝相違（小さい赤字がfreeeの値）　／　<span class="lg pd">申請中</span>＝freeeでまだ承認されていない　／　<span class="lg ck">オレンジ</span>＝freee側の要確認　／　※＝freeeの備考あり<span class="noprint">　／　印や色の付いたマスにカーソルを合わせると内容が出ます</span></p>
+   <div class="scroll"><table class="grid"><thead><tr><th class="nm">氏名</th><th class="lb"></th>${ds.map(x=>`<th class="${dayCls(x.w)}">${x.d}<br>${DOW[x.w]}</th>`).join("")}<th>実働<br>合計</th><th>残業<br>合計</th></tr></thead>${body}</table></div></div><div id="gInfo"></div>${lists?`<div class="pg2">${lists}</div>`:""}`;
 }
 // freeeで承認待ちの申請だけをまとめる
 function pendList(L){
@@ -376,10 +399,10 @@ function memoList(L){
 function diffList(L){
   const rows=L.filter(x=>x.s&&x.row).map(({n,c})=>{const a=c.days.filter(r=>r.ng.length);
     return a.map((r,i)=>{const g=r.g,f=r.f,gc=g.code||"休",gp=g.plan||"休";
-      return `<tr>${i?"":`<td class="l" rowspan="${a.length}"><b>${esc(n)}</b></td>`}<td class="${dayCls(r.w)}">${r.d}日（${DOW[r.w]}）</td><td class="${r.bad.code?"bad":""}">${gp!==gc?`<span class="memo">${esc(gp)} →</span> `:""}${esc(gc)}</td><td class="${r.bad.code?"bad":""}">${esc(fName(f))}</td><td class="wrapc">${r.ng.map(t=>`<div>${esc(t)}</div>`).join("")}${f.memo?`<div class="memo">備考：${esc(f.memo)}</div>`:""}</td></tr>`}).join("")}).join("");
+      return `<tr>${i?"":`<td class="l" rowspan="${a.length}"><b>${esc(n)}</b></td>`}<td class="${dayCls(r.w)}">${r.d}日（${DOW[r.w]}）</td><td class="${r.bad.code?"bad":""}">${gp!==gc?`<span class="memo">${esc(gp)} →</span> `:""}${esc(gc)}</td><td class="${r.bad.code?"bad":""}">${esc(fName(f))}</td><td class="parts">${partTags(r)}</td><td class="wrapc">${r.ng.map(t=>`<div>${esc(t)}</div>`).join("")}${f.memo?`<div class="memo">備考：${esc(f.memo)}</div>`:""}</td></tr>`}).join("")}).join("");
   if(!gm)return "";
-  return `<h2>相違の内容</h2>`+(rows?`<div class="scroll"><table class="dl"><thead><tr><th class="l">氏名</th><th>日付</th><th>月末集計<br>（元 → 変更後）</th><th>freee</th><th class="l">どう違うか</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="hint">送信済みの人に相違はありません。</p>')}
-const infoHtml=(n,r)=>`<b>${esc(n)}　${r.d}日（${DOW[r.w]}）</b><div>${r.ng.map(t=>`<div><span class="tag ng">相違</span> ${esc(t)}</div>`).join("")}${isPend(r)?`<div><span class="tag pd">申請中</span> ${esc(r.f.pend.join("・"))}の申請が、freeeでまだ承認されていません</div>`:""}${others(r).map(t=>`<div><span class="tag ck">要確認</span> ${esc(t)}</div>`).join("")}${hasMemo(r)?`<div>備考：${esc(r.f.memo)}</div>`:""}</div>${r.f?`<div class="hint">freeeの打刻：${fPunch(r.f)||"なし"}</div>`:""}`;
+  return `<h2>相違の内容</h2>`+(rows?`<div class="scroll"><table class="dl"><thead><tr><th class="l">氏名</th><th>日付</th><th>月末集計<br>（元 → 変更後）</th><th>freee</th><th>違うところ</th><th class="l">どう違うか</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="hint">送信済みの人に相違はありません。</p>')}
+const infoHtml=(n,r)=>`<b>${esc(n)}　${r.d}日（${DOW[r.w]}）</b><div>${r.ng.length?`<div class="parts">違うところ：${partTags(r)}</div>`:""}${r.ng.map(t=>`<div>${esc(t)}</div>`).join("")}${isPend(r)?`<div><span class="tag pd">申請中</span> ${esc(r.f.pend.join("・"))}の申請が、freeeでまだ承認されていません</div>`:""}${others(r).map(t=>`<div><span class="tag ck">要確認</span> ${esc(t)}</div>`).join("")}${hasMemo(r)?`<div>備考：${esc(r.f.memo)}</div>`:""}</div>${r.f?`<div class="hint">freeeの打刻：${fPunch(r.f)||"なし"}</div>`:""}`;
 // カーソルを合わせたマスのそばに内容を出す（マスの下。入らなければ上）
 const hideTip=()=>{$("#tip")?.remove()};
 function showTip(td,L){hideTip();const x=L[+td.dataset.p];if(!x)return;
@@ -390,6 +413,11 @@ function showTip(td,L){hideTip();const x=L[+td.dataset.p];if(!x)return;
 addEventListener("scroll",hideTip,true);
 function gridInfo(L){const b=$("#gInfo"),x=gridDay&&L.find(p=>p.n===gridDay[0]),r=x&&x.c.days[gridDay[1]-1];if(!r){b.innerHTML="";return}
   b.innerHTML=`<div class="card">${infoHtml(x.n,r)}</div>`}
+// 印刷：照合表がA3横1枚に収まるように縮める（A3横から余白7mmを引いた大きさ＝約1534×1069）
+function fitPrint(){const p=$(".pg1");if(!p)return;hideTip();const o=document.createElement("div");o.className="pm";const c=p.cloneNode(true);o.append(c);document.body.append(o);
+  let z=1;for(;z>.3;z-=.02){c.style.zoom=z;if(o.getBoundingClientRect().height<=1030)break} // 実際に縮めた高さで、入る中で一番大きいもの
+  o.remove();document.documentElement.style.setProperty("--pz",z.toFixed(2))}
+addEventListener("beforeprint",fitPrint);
 function renderGrid(){
   hideTip();
   const el=$("#cmp"),kids=[...el.children],i=kids.findIndex(k=>k.classList.contains("scroll"));if(i<0)return;
