@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://drulwfyxfampqdkwboed.supabase.co; base-uri 'none'; form-action 'none'">
+<title>京町亭 freee照合</title>
+<style>
+:root{--bg:#f3f5f4;--surface:#fff;--surface2:#e9eeec;--line:#d3dbd8;--fg:#1d2a27;--muted:#5d6d68;
+ --accent:#1f6b5c;--accent-fg:#fff;--accent-soft:#d8ebe5;--sat:#2d5ea8;--sun:#b43b3b;
+ --warn-bg:#f3dfb3;--warn-fg:#6a4a08;--err:#b43b3b;--err-bg:#f7dada;--err-fg:#8a2f2f}
+@media (prefers-color-scheme:dark){:root{--bg:#141a19;--surface:#1c2422;--surface2:#24302d;--line:#34423e;--fg:#e4ecea;--muted:#9aaba6;
+ --accent:#5fc0a8;--accent-fg:#0f1b18;--accent-soft:#1f3b34;--sat:#7ea6e6;--sun:#e88a8a;
+ --warn-bg:#4a3a17;--warn-fg:#f3d893;--err:#e88a8a;--err-bg:#4a2626;--err-fg:#f0b4b4;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 "BIZ UDPGothic","Yu Gothic UI","Yu Gothic","Meiryo",sans-serif}
+.wrap{padding:16px 16px 48px;display:flex;flex-direction:column;gap:14px;max-width:1300px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+h1{font-size:1.35rem;margin:0}h2{font-size:1.05rem;margin:0}
+button,select,input,textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+button{cursor:pointer;white-space:nowrap}button:hover{border-color:var(--accent)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
+.btnlink{background:var(--accent);color:var(--accent-fg);font-weight:700;border-radius:8px;padding:9px 16px;text-decoration:none}
+.sm{padding:3px 9px;font-size:.85rem}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.bar,.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.card{display:flex;flex-direction:column;gap:10px}
+nav{display:flex;gap:2px;border-bottom:1px solid var(--line)}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted);font-weight:700;padding:9px 14px}
+nav button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
+.hint{color:var(--muted);font-size:.85rem;margin:0}
+.notice{border-radius:10px;padding:10px 14px;background:var(--accent-soft)}.notice.warn{background:var(--warn-bg);color:var(--warn-fg)}.notice.err{background:var(--err-bg);color:var(--err-fg)}
+.notice ul{margin:0;padding-left:1.3em}
+textarea{width:100%;height:190px;resize:vertical;font-size:.85rem}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:5px 9px;text-align:center;white-space:nowrap}
+thead th{background:var(--surface2);font-size:.82rem}
+td.l,th.l{text-align:left}td.wrapc{white-space:normal;text-align:left;min-width:240px}
+.sep{border-left:2px solid var(--line)}
+tr.grp td{background:var(--accent-soft);text-align:left;font-weight:700}
+tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--surface2)}
+.sat{color:var(--sat)}.sun{color:var(--sun)}
+td.bad{background:var(--err-bg);color:var(--err-fg);font-weight:700}
+.tag{display:inline-block;border-radius:99px;padding:1px 9px;font-size:.8rem;font-weight:700;background:var(--surface2)}
+.tag.ng{background:var(--err-bg);color:var(--err-fg)}.tag.ck{background:var(--warn-bg);color:var(--warn-fg)}.tag.ok{background:var(--accent-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:4px 10px;font-size:.88rem}
+.chips button.done{background:var(--accent-soft)}.chips button.sel{outline:2px solid var(--accent)}
+.memo{color:var(--muted);font-size:.82rem}
+@media print{nav,.bar,.noprint{display:none!important}body{background:#fff;color:#000}.wrap{padding:0}.scroll{overflow:visible}}
+
+#login{max-width:430px;margin:8vh auto 0;width:100%}#login input{width:100%}</style></head><body><div class="wrap">
+<header><h1>京町亭 freee照合</h1><span class="hint" id="status" role="status"></span></header>
+<form class="card" id="login" hidden>
+  <h2 id="lt"></h2><p class="hint" id="lh"></p>
+  <input type="password" id="pw" aria-label="合言葉" placeholder="合言葉" autocomplete="current-password">
+  <input type="password" id="pw2" aria-label="合言葉（確認）" placeholder="もう一度入力" autocomplete="new-password" hidden>
+  <button class="primary" id="go">開く</button><span id="lm" role="alert"></span>
+</form>
+<div id="app" class="wrap" style="padding:0;margin:0;max-width:none" hidden>
+<nav role="tablist"><button role="tab" data-tab="paste">① freeeを貼り付けて送る</button><button role="tab" data-tab="cmp">② 月末集計と照合</button></nav>
+<main id="paste" class="wrap" style="padding:0;margin:0;max-width:none">
+  <div class="card" id="nameCard" hidden>
+    <h2>職員の一覧</h2>
+    <p class="hint">氏名を1行に1人ずつ入れてください。月末集計のバックアップから読み込むこともできます（ファイル自体は送信されません）。</p>
+    <textarea id="nl" aria-label="職員の一覧" style="height:150px"></textarea>
+    <div class="row"><label class="hint">バックアップから読み込む <input type="file" id="nf" accept=".json" style="padding:2px 6px"></label></div>
+    <div class="row"><button class="primary" id="ns">一覧を保存</button><span id="nm" role="status"></span></div>
+  </div>
+  <div class="card">
+    <h2>1. freeeの勤怠画面を貼り付ける</h2>
+    <p class="hint">1人分ずつ、月の初日から末日までを選んでコピーし、下の欄に貼り付けてください。</p>
+    <textarea id="raw" aria-label="freeeのデータ" placeholder="ここに貼り付け（Ctrl+V）"></textarea>
+    <div id="pv"></div>
+  </div>
+  <div class="card">
+    <h2>2. だれのデータか選んで送る</h2>
+    <p class="hint">freeeの画面の氏名を見て選んでください。✓ は送信済みの人です。</p>
+    <div class="chips" id="names"></div>
+    <div class="row"><button class="primary" id="send" disabled>送信</button><button id="del" hidden>この人のデータを削除</button><span id="msg" role="status"></span></div>
+    <div><button class="sm" id="ne">職員の一覧を直す</button></div>
+  </div>
+</main>
+<main id="cmp" class="wrap" style="padding:0;margin:0;max-width:none" hidden></main>
+</div></div>
+<script>
+"use strict";
+const SUPABASE_URL="https://drulwfyxfampqdkwboed.supabase.co",SUPABASE_KEY="sb_publishable_1fr-lXoK0pTamq3brnZrKw_RaxMjP6V",GAP=60;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nk=s=>String(s??"").normalize("NFKC");
+const norm=s=>String(s??"").replace(/[\s　]/g,"").replace(/髙/g,"高").replace(/﨑/g,"崎");
+const p2=n=>String(n).padStart(2,"0");
+const DOW="日月火水木金土";
+const labelYM=ym=>{const [y,m]=ym.split("-").map(Number);return `令和${y-2018}年${m}月`};
+const hm=v=>v==null?"－":(v<0?"-":"")+Math.floor(Math.abs(v)/60)+":"+p2(Math.abs(v)%60);
+const clock=v=>(v>=1440?"翌":"")+Math.floor((v%1440)/60)+":"+p2(v%60);
+const todayStr=()=>{const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`};
+
+/* ===== freeeの貼り付けを読み取る ===== */
+const HEAD=/^(\d{1,2})\/(\d{1,2})\s*\(([日月火水木金土])[^)]*\)\s*(.*)$/;
+function guessYear(heads){const now=new Date();
+  for(const y of [0,-1,1,-2,-3].map(k=>now.getFullYear()+k))
+    if(heads.every(h=>DOW[new Date(y,h.m-1,h.d).getDay()]===h.w))return y;
+  return null}
+function parseFreee(raw){
+  const cells=[];let g=0;
+  raw.replace(/\r/g,"").split("\n").forEach(line=>line.split("\t").forEach((c,i)=>{if(i>0||!c.trim())g++;if(c.trim())cells.push({t:nk(c).trim(),o:c.trim(),g})}));
+  const heads=[],errors=[],warns=[];let blk=null,week=null;const seq=[];
+  for(const c of cells){
+    const h=c.t.match(HEAD);
+    if(h){week=null;blk={m:+h[1],d:+h[2],w:h[3],cells:[]};heads.push(blk);seq.push(blk);if(h[4])blk.cells.push({t:h[4],o:h[4],g:c.g});continue}
+    if(/^\S{0,2}の?集計/.test(c.t)){blk=null;week={week:true,nums:[]};if(/^週/.test(c.t))seq.push(week);continue}
+    if(blk)blk.cells.push(c);else if(week&&/^\d{1,3}\.\d{2}$/.test(c.t))week.nums.push(c.t);
+  }
+  if(!heads.length)return {errors:["日付（例：12/01（火））が見つかりません。freeeの勤怠画面の表をコピーしてください。"],warns,days:{}};
+  const month=heads[0].m;
+  if(heads.some(h=>h.m!==month))errors.push("2つ以上の月が混ざっています。1か月分だけを貼り付けてください。");
+  const y=guessYear(heads);
+  if(y==null){errors.push("日付と曜日の組み合わせが合う年が見つかりません。");return {errors,warns,days:{}}}
+  const ym=`${y}-${p2(month)}`,n=new Date(y,month,0).getDate(),days={};
+  for(const h of heads){if(days[h.d])errors.push(`${month}/${h.d} が2回あります。2人分が混ざっていないか確認してください。`);days[h.d]=parseDay(h,y,month)}
+  const miss=[];for(let d=1;d<=n;d++)if(!days[d])miss.push(d);
+  if(miss.length)warns.push(`${month}月のうち ${miss.length}日分（${miss.join("、")}日）がありません。`);
+  // 週の集計の合計と、日ごとの合計が合うか（読み取りの検算）
+  let sum=0;for(const s of seq){if(s.week){if(s.nums.length){const w=toM(s.nums[s.nums.length-1]);if(w!==sum)warns.push(`週の集計（${hm(w)}）と、その週の日ごとの合計（${hm(sum)}）が合いません。`)}sum=0}else sum+=days[s.d].total||0}
+  return {errors,warns,ym,n,days};
+}
+const toM=t=>{const [a,b]=t.split(".");return +a*60+ +b};
+function parseDay(h,y,mo){
+  const r={shift:null,s:null,e:null,type:"",paid:false,pend:[],total:null,rest:null,pairs:[],lone:[],memo:"",words:[]};
+  const base=Date.UTC(y,mo-1,h.d),nums=[],pun=[],memo=[];
+  for(const c of h.cells){let t=c.t,x;
+    const pend=/^\[申\]/.test(t);if(pend)t=t.replace(/^\[申\]\s*/,"");
+    if(/^位置/.test(t))continue;
+    if(/^\d{1,3}\.\d{2}$/.test(t)){nums.push(t);continue}
+    if((x=t.match(/^(\S.*?)\s+(\d{1,2}):?(\d{2})\s*[-~]\s*(\d{1,2}):?(\d{2})$/))&&!r.shift&&!pun.length&&x[1].length<=12){
+      r.shift=x[1];r.s=+x[2]*60+ +x[3];r.e=+x[4]*60+ +x[5];if(r.e<=r.s)r.e+=1440;if(pend)r.pend.push("勤務");continue}
+    if(x=t.match(/^([^\s\d:]{1,4})\s*(?:(\d{1,2})\/(\d{1,2})\s+)?(\d{1,2}):(\d{2})$/)){
+      let off=0;if(x[2]){const yy=(+x[2]<mo&&mo===12)?y+1:(+x[2]===12&&mo===1)?y-1:y;off=Math.round((Date.UTC(yy,x[2]-1,+x[3])-base)/864e5)}
+      pun.push({v:off*1440+ +x[4]*60+ +x[5],g:c.g});if(pend||x[1]==="申")r.pend.push("打刻");continue}
+    if(/^(平日|\S{0,4}休日|祝日)$/.test(t)){r.type=t;continue}
+    if(/^-+$/.test(t))continue;
+    if(t.length<=12&&/^(年次)?有(給|休)/.test(t)){r.paid=true;r.words.push(c.o);if(pend)r.pend.push("有休");continue}
+    if(t.length<=8&&/^(欠勤|遅刻|早退|特別休暇|特休|代休|振休)/.test(t)){r.words.push(c.o);if(pend)r.pend.push(t);continue}
+    if(pend)r.pend.push(t.slice(0,10));
+    memo.push(c.o);
+  }
+  r.memo=[...new Set(memo.join(" / ").split(" / ").map(s=>s.trim()))].join(" / ");
+  r.pend=[...new Set(r.pend)];
+  if(nums.length){r.total=toM(nums[nums.length-1]);
+    if(nums.length>1)r.rest=toM(nums[nums.length-2]);
+    const s=nums.slice(0,-2).reduce((a,t)=>a+toM(t),0);r.numsOk=nums.length>=3&&s===r.total}
+  // 出勤側がまとめて先、退勤側が後に並ぶ
+  if(pun.length%2===0){const k=pun.length/2;for(let i=0;i<k;i++)r.pairs.push([pun[i].v,pun[k+i].v])}
+  else r.lone=pun.map(p=>p.v);
+  return r;
+}
+
+
+/* ===== 月末集計の計算（月末集計アプリの残業カウントと同じ式） ===== */
+const OFF=new Set(["休","有",""]);
+const num=v=>{const n=parseFloat(String(v??"").replace(/,/g,""));return isFinite(n)?n:0};
+const toMin=t=>{const m=String(t||"").match(/^(\d{1,2}):(\d{2})$/);return m?+m[1]*60+ +m[2]:null};
+function calcHours(st,en){const a=toMin(st),b=toMin(en);if(a==null||b==null)return 0;const d=((b-a)%1440+1440)%1440/60;return d>=6.1?d-1:d}
+function gmDay(M,row,d,sm){ // d は 1 から
+  const plan=row.shifts?.[d-1]||"",o=M.ot?.[norm(row.name)]?.[d];const code=(o&&o.code)?o.code:plan,s=sm[code];
+  const has=o&&o.hours!==undefined&&o.hours!=="";const ed=!!(o&&(o.start||o.end||has));
+  if(!s&&!ed)return {code,start:"",end:"",min:0,over:0};
+  const start=(o&&o.start)||(s?s.start:""),end=(o&&o.end)||(s?s.end:"");
+  const h=has?num(o.hours):calcHours(start,end);
+  const over=!(h>0)?0:OFF.has(code)?h:Math.max(0,h-8);
+  return {code,start,end,min:Math.round(h*60),over:Math.round(over*60)};
+}
+function normCode(v,sm){let c=nk(v).trim();if(/^\d$/.test(c))c="0"+c;return c}
+
+/* ===== 照合 ===== */
+function fOver(f){return f.total==null||(f.paid&&!f.shift)?0:f.shift?Math.max(0,f.total-480):f.total}
+function fMin(f){return f.paid&&!f.shift&&!f.pairs.length?0:(f.total||0)}
+function compare(ym,P,M,row,settings){
+  const sm={};(settings.shifts||[]).forEach(s=>sm[s.code]=s);
+  const [y,mo]=ym.split("-").map(Number),n=new Date(y,mo,0).getDate(),today=todayStr(),out=[];
+  const tot={fMin:0,fOver:0,gMin:0,gOver:0,open:0};
+  for(let d=1;d<=n;d++){
+    const f=P?P.days[d]:null,g=M&&row?gmDay(M,row,d,sm):null,date=`${ym}-${p2(d)}`;
+    const R={d,w:new Date(y,mo-1,d).getDay(),f,g,bad:{},ng:[],ck:[]};out.push(R);
+    if(g){tot.gMin+=g.min;tot.gOver+=g.over}
+    if(!f){if(P&&date<today)R.ck.push("freeeのデータにこの日がありません");continue}
+    tot.fMin+=fMin(f);tot.fOver+=fOver(f);
+    const open=!!f.shift&&f.total==null&&!(f.paid);
+    if(open){if(date<=today){R.ck.push("freeeの時間がまだ集計されていません（打刻もれ、または勤務の途中）");tot.open++}}
+    if(g){
+      const fc=f.shift?normCode(f.shift):f.paid?"有":f.total?"休":"休",gc=normCode(g.code)||"休";
+      let same=fc===gc||(f.paid&&gc==="有");
+      if(!same&&f.shift&&g.start&&!OFF.has(g.code)){let e=toMin(g.end);const s=toMin(g.start);if(e<=s)e+=1440;same=s===f.s&&e===f.e}
+      if(!same){R.bad.code=1;R.ng.push(`勤務が違います（freee ${fc}／月末集計 ${gc}）`)}
+      if(!open){
+        const a=fMin(f),b=g.min;if(a!==b){R.bad.min=1;R.ng.push(`労働時間が違います（freee ${hm(a)}／月末集計 ${hm(b)}）`)}
+        const oa=fOver(f);if(oa!==g.over){R.bad.over=1;R.ng.push(`残業が違います（freee ${hm(oa)}／月末集計 ${hm(g.over)}）`)}
+      }
+    }
+    flags(f,R,open);
+  }
+  // 夜勤明けの会議など、月末集計では翌日に入れている残業
+  for(let i=0;i+1<out.length;i++){const a=out[i],b=out[i+1];if(a.f&&b.f&&a.g&&b.g&&fOver(a.f)>a.g.over&&b.g.over>fOver(b.f)){
+    a.ng.push(`翌日（${mo}/${b.d}）の月末集計に残業 ${hm(b.g.over)} があります。日付の付け方の違いかもしれません`)}}
+  return {days:out,tot,ng:out.filter(r=>r.ng.length).length,ck:out.filter(r=>r.ck.length).length};
+}
+function flags(f,R,open){
+  if(f.pend.length)R.ck.push(`申請中（${f.pend.join("・")}）`);
+  if(f.words.length)R.ck.push(`freeeの表示：${f.words.join("・")}`);
+  if(f.lone.length&&!open)R.ck.push(`出勤・退勤の打刻がそろっていません（${f.lone.map(clock).join("、")}）`);
+  if(f.shift&&f.total!=null&&!f.pairs.length&&!f.lone.length&&!f.paid)R.ck.push("打刻がありません");
+  if(!f.shift&&!f.paid&&f.pairs.length)R.ck.push(`休みの日に打刻があります（${f.pairs.map(p=>clock(p[0])+"～"+clock(p[1])).join("、")}）`);
+  if(f.shift&&f.pairs.length){
+    const lap=p=>Math.min(p[1],f.e)-Math.max(p[0],f.s);
+    const main=[...f.pairs].sort((a,b)=>lap(b)-lap(a))[0],ex=f.pairs.filter(p=>p!==main);
+    if(lap(main)<=0)R.ck.push("シフトの時間と打刻が重なっていません");
+    else{
+      if(f.s-main[0]>=GAP)R.ck.push(`シフトより ${hm(f.s-main[0])} 早く出勤しています`);
+      if(main[0]>f.s)R.ck.push(`シフトより ${hm(main[0]-f.s)} 遅く出勤しています`);
+      if(main[1]-f.e>=GAP)R.ck.push(`シフトより ${hm(main[1]-f.e)} 遅く退勤しています`);
+      if(main[1]<f.e)R.ck.push(`シフトより ${hm(f.e-main[1])} 早く退勤しています`);
+    }
+    if(ex.length&&f.total!=null){const em=ex.reduce((a,p)=>a+p[1]-p[0],0);const len=f.e-f.s,std=len>=366?len-60:len,add=f.total-std;
+      if(em!==add)R.ck.push(`シフト外の打刻 ${ex.map(p=>clock(p[0])+"～"+clock(p[1])).join("、")}（${hm(em)}）に対し、freeeの追加計上は ${hm(add)} です`)}
+  }
+  if(f.total&&!f.numsOk&&!f.paid)R.ck.push("freeeの時間の内訳と合計が合いません（読み取りを確認してください）");
+}
+
+
+/* ===== 通信と暗号化：合言葉から「照合用の札」と「暗号の鍵」を作る。合言葉と鍵は送らない ===== */
+const te=new TextEncoder(),td=new TextDecoder(),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+const b64=u=>{let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)},unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let token="",key=null,macKey=null;
+async function rpc(fn,args={}){
+  let r;try{r=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify(args),cache:"no-store"})}catch(e){throw new Error("インターネットにつながりません。")}
+  const t=await r.text();if(!r.ok)throw new Error(t.includes("bad_password")?"合言葉が違います。":"保存場所でエラーが起きました（"+r.status+"）。");return t?JSON.parse(t):null}
+async function derive(pw,salt){
+  const base=await crypto.subtle.importKey("raw",te.encode(nk(pw).trim()),"PBKDF2",false,["deriveBits"]);
+  const b=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-512",salt:te.encode(salt),iterations:400000},base,768));
+  return {token:hex(b.slice(0,32)),key:await crypto.subtle.importKey("raw",b.slice(32,64),"AES-GCM",false,["encrypt","decrypt"]),mac:await crypto.subtle.importKey("raw",b.slice(64,96),{name:"HMAC",hash:"SHA-256"},false,["sign"])}}
+const idOf=async s=>hex(await crypto.subtle.sign("HMAC",macKey,te.encode(s)));
+async function enc(o,k){const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:te.encode(k)},key,te.encode(JSON.stringify(o)))),u=new Uint8Array(12+c.length);u.set(iv);u.set(c,12);return b64(u)}
+async function dec(s,k){const u=unb(s);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12),additionalData:te.encode(k)},key,u.slice(12))))}
+const put=async(id,o)=>{const k=await idOf(id);await rpc("kmt_freee_put",{p_token:token,p_k:k,p_data:await enc(o,k)})};
+const rm=async id=>rpc("kmt_freee_del",{p_token:token,p_k:await idOf(id)});
+
+let ready=false,saved={},cache={},names=[],gm=null,gmSrc="",gmName="",ymCmp=null,tab="paste",cur=null,name="",show="ng",who="",busy=false,lastSig="",editNames=false;
+const setStatus=t=>$("#status").textContent=t,fileOf=(ym,n)=>ym+"_"+norm(n);
+async function refresh(){
+  while(busy)await new Promise(r=>setTimeout(r,60));busy=true;
+  try{const rows=await rpc("kmt_freee_list",{p_token:token}),next={};let nn=names,bad=0;
+    for(const r of rows){try{let c=cache[r.k];if(!c||c.at!==r.updated_at){const o=await dec(r.data,r.k);c=cache[r.k]={at:r.updated_at,o};if(o.t==="rec")c.P=parseFreee(o.raw)}
+      if(c.o.t==="names")nn=c.o.names;else next[fileOf(c.o.ym,c.o.name)]={mod:c.at,rec:c.o,P:c.P}}catch(e){bad++}}
+    saved=next;names=nn;setStatus(bad?`${bad}件のデータを読めませんでした`:new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})+" に確認");
+    const sig=JSON.stringify([names,Object.entries(saved).map(([k,v])=>k+v.mod).sort()]);if(sig!==lastSig){lastSig=sig;renderAll()}
+  }finally{busy=false}}
+function staffNames(ym){const a=[...names],seen=new Set(a.map(norm));Object.values(saved).forEach(v=>{if(v.rec.ym===ym&&!seen.has(norm(v.rec.name))){seen.add(norm(v.rec.name));a.push(v.rec.name)}});return a}
+function renderAll(){renderPaste();renderCmpAll()}
+function dayCls(w){return w===0?"sun":w===6?"sat":""}
+function fName(f){return f.shift||(f.paid?"有休":"休")}
+function fPunch(f){return esc(f.pairs.length?f.pairs.map(p=>clock(p[0])+"～"+clock(p[1])).join("、"):f.lone.map(clock).join("、"))}
+function renderPaste(){
+  const raw=$("#raw").value;cur=raw.trim()?parseFreee(raw):null;let h="";const li=a=>`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  if(cur){if(cur.errors.length)h+=`<div class="notice err">${li(cur.errors)}</div>`;
+    if(cur.ym){const ds=Object.values(cur.days);h+=`<div class="notice"><b>${labelYM(cur.ym)}</b>　${ds.length}日分を読み取りました　／　勤務 ${ds.filter(x=>x.shift).length}日　／　労働時間 ${hm(ds.reduce((a,x)=>a+fMin(x),0))}</div>`;if(cur.warns.length)h+=`<div class="notice warn" style="margin-top:8px">${li(cur.warns)}</div>`}}
+  $("#pv").innerHTML=h;
+  const nc=$("#nameCard"),open=editNames||!names.length;if(open&&nc.hidden)$("#nl").value=names.join("\n");nc.hidden=!open;$("#ne").hidden=open;
+  const ym=cur?.ym||Object.values(saved).map(v=>v.rec.ym).sort().pop()||"";
+  $("#names").innerHTML=staffNames(ym).map(n=>{const s=saved[fileOf(ym,n)],q=norm(n)===norm(name);return `<button data-n="${esc(n)}" class="${s?"done":""} ${q?"sel":""}" aria-pressed="${q}">${s?"✓ ":""}${esc(n)}</button>`}).join("")||`<span class="hint">先に「職員の一覧」を保存してください。</span>`;
+  document.querySelectorAll("#names button").forEach(b=>b.onclick=()=>{name=b.dataset.n;$("#msg").textContent="";renderPaste()});
+  const old=name&&saved[fileOf(ym,name)],ok=cur?.ym&&!cur.errors.length&&name;
+  $("#send").disabled=!ok;$("#send").textContent=ok?`${name} さんの${labelYM(ym)}分を${old?"上書きして":""}送信`:"送信";$("#del").hidden=!old;$("#del").dataset.ym=ym;
+}
+$("#raw").oninput=()=>{$("#msg").textContent="";renderPaste()};
+$("#send").onclick=async()=>{const ym=cur.ym,nm=name,raw=$("#raw").value.split("\n").filter(l=>!/^\s*位置/.test(nk(l))).join("\n"),ks=s=>s.replace(/\s/g,""),fn=fileOf(ym,nm); // 位置情報は送らない
+  const dup=Object.entries(saved).find(([k,v])=>k!==fn&&v.rec.ym===ym&&ks(v.rec.raw)===ks(raw));
+  if(dup&&!confirm(`${dup[1].rec.name} さんとまったく同じ内容です。\n本当に ${nm} さんとして送信しますか？`))return;
+  if(saved[fn]&&!confirm(`${nm} さんの${labelYM(ym)}分は送信済みです。上書きしますか？`))return;
+  $("#send").disabled=true;$("#msg").textContent="送信中…";
+  try{await put(fn,{t:"rec",ym,name:nm,savedAt:new Date().toISOString(),raw});$("#raw").value="";name="";ymCmp=ym;await refresh();renderAll();$("#msg").textContent=`${nm} さんを送信しました。続けて次の人を貼り付けてください。`;$("#raw").focus()}
+  catch(e){$("#send").disabled=false;$("#msg").textContent="送信できませんでした。"+e.message}};
+$("#del").onclick=async()=>{const ym=$("#del").dataset.ym,nm=name;if(!confirm(`${nm} さんの${labelYM(ym)}分を削除しますか？（元に戻せません）`))return;
+  try{await rm(fileOf(ym,nm));name="";await refresh();renderAll();$("#msg").textContent="削除しました。"}catch(e){$("#msg").textContent="削除できませんでした。"+e.message}};
+async function readGm(f){const j=JSON.parse(await f.text());if(!j||!j.months||j.app!=="kyomachi-getsumatsu")throw 0;return j}
+$("#ne").onclick=()=>{editNames=true;$("#nameCard").hidden=true;renderPaste();$("#nl").focus()};
+$("#nf").onchange=async e=>{try{const j=await readGm(e.target.files[0]),now=new Date(),t=`${now.getFullYear()}-${p2(now.getMonth()+1)}`,y=Object.keys(j.months).filter(k=>k<=t).sort().pop()||Object.keys(j.months)[0];
+  $("#nl").value=j.months[y].rows.map(r=>r.name).join("\n");$("#nm").textContent=`${labelYM(y)}の一覧です。いらない人を消して保存してください。`}catch(_){$("#nm").textContent="月末集計のバックアップではありません。"}};
+$("#ns").onclick=async()=>{const seen=new Set(),L=$("#nl").value.split("\n").map(s=>s.trim()).filter(s=>s&&!seen.has(norm(s))&&seen.add(norm(s)));if(!L.length)return;
+  $("#nm").textContent="保存中…";try{await put("names",{t:"names",names:L});editNames=false;await refresh();$("#nm").textContent="";renderAll()}catch(e){$("#nm").textContent="保存できませんでした。"+e.message}};
+function renderCmp(){
+  const el=$("#cmp");if(!ready){el.innerHTML=`<p class="hint"></p>`;return}
+  const yms=[...new Set([...Object.keys(gm?.months||{}),...Object.values(saved).map(v=>v.rec.ym)])].sort().reverse();
+  if(!ymCmp||!yms.includes(ymCmp))ymCmp=Object.values(saved).map(v=>v.rec.ym).sort().pop()||yms[0];
+  if(!ymCmp){el.innerHTML=`<p class="hint">データがまだありません。</p>`;return}
+  const M=gm?.months?.[ymCmp],names=staffNames(ymCmp);
+  const list=names.map(n=>{const s=saved[fileOf(ymCmp,n)],row=M?.rows.find(r=>norm(r.name)===norm(n));return {n,s,row,c:s?compare(ymCmp,s.P,M,row,gm?.settings||{}):null}});
+  if(who&&!names.some(n=>n===who))who="";
+  const up=gm?.updatedAt?new Date(+gm.updatedAt).toLocaleString("ja-JP",{dateStyle:"short",timeStyle:"short"}):"不明";
+  let h=`<div class="row"><select id="cYm" aria-label="照合する月">${yms.map(y=>`<option value="${y}"${y===ymCmp?" selected":""}>${labelYM(y)}</option>`).join("")}</select>
+   <span class="hint">月末集計：${gm?up+" 時点":"未選択"}${gmSrc==="backup"?"（読み込んだバックアップ）":""}　／　freee貼り付け済み ${list.filter(x=>x.s).length}人／${names.length}人</span>
+   <label class="noprint hint">月末集計のバックアップを読み込む <input type="file" id="cBk" accept=".json" style="padding:2px 6px"></label></div>`;
+  if(!M)h+=gm?`<div class="notice warn">選んだバックアップに ${labelYM(ymCmp)} がありません。</div>`:`<div class="notice warn"><b>上の欄で、月末集計のバックアップを選ぶと照合します。</b><br>ファイルはこのPCの中だけで使い、送信しません。</div>`;
+  h+=`<div class="scroll"><table><thead><tr><th class="l" rowspan="2">氏名</th><th rowspan="2">結果</th><th colspan="3" class="sep">残業</th><th colspan="3" class="sep">労働時間（残業を含む・有休を除く）</th></tr><tr><th class="sep">freee</th><th>月末集計</th><th>差</th><th class="sep">freee</th><th>月末集計</th><th>差</th></tr></thead><tbody>${list.map(({n,s,row,c})=>{
+    if(!s)return `<tr><td class="l">${esc(n)}</td><td><span class="tag">freee未貼り付け</span></td><td class="sep"></td><td></td><td></td><td class="sep"></td><td></td><td></td></tr>`;
+    const t=c.tot,g=!!row,tag=[c.ng?`<span class="tag ng">相違 ${c.ng}日</span>`:"",c.ck?`<span class="tag ck">要確認 ${c.ck}日</span>`:"",M&&!row?`<span class="tag ng">月末集計に氏名なし</span>`:"",t.open?`<span class="tag">freee未集計 ${t.open}日</span>`:""].join(" ").trim()||(g?`<span class="tag ok">一致</span>`:`<span class="tag">照合前</span>`);
+    const df=(a,b)=>g?`<td class="${a!==b?"bad":""}">${a>b?"+":""}${hm(a-b)}</td>`:"<td>－</td>";
+    return `<tr class="click" data-w="${esc(n)}"><td class="l"><b>${esc(n)}</b></td><td>${tag}</td><td class="sep">${hm(t.fOver)}</td><td>${g?hm(t.gOver):"－"}</td>${df(t.fOver,t.gOver)}<td class="sep">${hm(t.fMin)}</td><td>${g?hm(t.gMin):"－"}</td>${df(t.fMin,t.gMin)}</tr>`}).join("")}</tbody></table></div>
+   <p class="hint noprint">差は「freee − 月末集計」です。氏名の行を押すと、その人だけを表示します。freeeの残業は、1日8時間を超えた分と休みの日に働いた分として計算しています。</p>
+   <div class="row noprint"><select id="cShow" aria-label="表示する日">${[["ng","相違と要確認の日"],["only","相違の日だけ"],["all","すべての日"]].map(([v,l])=>`<option value="${v}"${v===show?" selected":""}>${l}</option>`).join("")}</select>
+   <select id="cWho" aria-label="表示する人"><option value="">全員</option>${names.map(n=>`<option${n===who?" selected":""}>${esc(n)}</option>`).join("")}</select><button id="cPr">印刷</button></div>`;
+  const rows=list.filter(x=>x.s&&(!who||x.n===who)).map(({n,c,row})=>{const ds=c.days.filter(r=>show==="all"||r.ng.length||(show==="ng"&&r.ck.length));if(!ds.length)return "";
+    return `<tr class="grp"><td colspan="9">${esc(n)}</td></tr>`+ds.map(r=>{const f=r.f,g=r.g,b=k=>r.bad[k]?" bad":"";
+      return `<tr><td class="${dayCls(r.w)}">${r.d}日（${DOW[r.w]}）</td><td class="sep${b("code")}">${f?esc(fName(f)):""}</td><td>${f?fPunch(f):""}</td><td class="${b("min")}">${f?hm(f.shift&&f.total==null?null:fMin(f)):""}</td><td class="${b("over")}">${f?hm(fOver(f)):""}</td><td class="sep${b("code")}">${g?esc(g.code||"休"):""}</td><td class="${b("min")}">${g?hm(g.min):""}</td><td class="${b("over")}">${g?hm(g.over):""}</td><td class="wrapc sep">${r.ng.map(x=>`<div><span class="tag ng">相違</span> ${esc(x)}</div>`).join("")}${r.ck.map(x=>`<div><span class="tag ck">要確認</span> ${esc(x)}</div>`).join("")}${f&&f.memo?`<div class="memo">freee備考：${esc(f.memo)}</div>`:""}</td></tr>`}).join("")}).join("");
+  h+=rows?`<div class="scroll"><table><thead><tr><th rowspan="2">日付</th><th colspan="4" class="sep">freee</th><th colspan="3" class="sep">月末集計</th><th rowspan="2" class="l sep">内容</th></tr><tr><th class="sep">勤務</th><th>打刻</th><th>労働時間</th><th>残業</th><th class="sep">勤務</th><th>労働時間</th><th>残業</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="hint">${list.some(x=>x.s)?"表示する日はありません。":"この月のfreeeデータはまだ貼り付けられていません。"}</p>`;
+  el.innerHTML=h;
+  $("#cYm").onchange=e=>{ymCmp=e.target.value;who="";renderCmp()};$("#cShow").onchange=e=>{show=e.target.value;renderCmp()};$("#cWho").onchange=e=>{who=e.target.value;renderCmp()};$("#cPr").onclick=()=>print();
+  el.querySelectorAll("tr.click").forEach(t=>t.onclick=()=>{who=who===t.dataset.w?"":t.dataset.w;renderCmp()});
+  $("#cBk").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!j||!j.months||j.app!=="kyomachi-getsumatsu")throw 0;gm=j;gmSrc="backup";renderAll()}catch(_){alert("月末集計のバックアップではありません。")}};
+}
+
+function renderCmpAll(){renderCmp();const n=Object.values(saved).filter(v=>v.rec.ym===ymCmp);if(!n.length)return;
+  const d=document.createElement("div");d.className="noprint";d.innerHTML=`<button class="sm" id="cDel">${labelYM(ymCmp)}の${n.length}人分をネットから削除</button>`;$("#cmp").append(d);
+  $("#cDel").onclick=async()=>{if(!confirm(`${labelYM(ymCmp)}の${n.length}人分を、ネットの保存場所から削除しますか？\n照合が終わってから消してください（元に戻せません）。`))return;
+    try{for(const v of n)await rm(fileOf(v.rec.ym,v.rec.name))}catch(e){alert("削除できませんでした。"+e.message)}ymCmp=null;await refresh();renderAll()}}
+function setTab(t){tab=t;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));$("#paste").hidden=t!=="paste";$("#cmp").hidden=t!=="cmp"}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+/* ===== 合言葉 ===== */
+let salt=null;
+$("#login").onsubmit=async e=>{e.preventDefault();const pw=$("#pw").value,m=$("#lm");
+  if(!salt){if(nk(pw).trim().length<12){m.textContent="12文字以上にしてください。";return}if(pw!==$("#pw2").value){m.textContent="2つの合言葉が違います。";return}}
+  $("#go").disabled=true;m.textContent="確認中…";
+  try{const s=salt||hex(crypto.getRandomValues(new Uint8Array(16))),d=await derive(pw,s);
+    if(!salt&&!await rpc("kmt_freee_init",{p_salt:s,p_token:d.token})){salt=await rpc("kmt_freee_salt");showLogin();throw new Error("合言葉はすでに決められています。その合言葉を入れてください。")}
+    token=d.token;key=d.key;macKey=d.mac;await refresh();ready=true;$("#pw").value=$("#pw2").value="";m.textContent="";$("#login").hidden=true;$("#app").hidden=false;setTab("paste");renderAll()}
+  catch(x){token="";m.textContent=x.message}$("#go").disabled=false};
+function showLogin(){$("#login").hidden=false;const n=!salt;$("#lt").textContent=n?"最初に合言葉を決めてください":"合言葉を入れてください";$("#pw2").hidden=!n;$("#go").textContent=n?"この合言葉で始める":"開く";
+  $("#lh").textContent=n?"12文字以上（15文字以上がおすすめ）。忘れると保存済みのデータは読めなくなります。":""}
+setInterval(()=>{if(ready&&!document.hidden&&!busy&&document.activeElement?.tagName!=="SELECT")refresh().catch(e=>setStatus(e.message))},30000);
+(async()=>{try{salt=await rpc("kmt_freee_salt");showLogin()}catch(e){setStatus(e.message)}})();
+</script></body></html>
