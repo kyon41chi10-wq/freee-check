@@ -56,6 +56,8 @@ td.bad{background:var(--err-bg);color:var(--err-fg);font-weight:700}
 .grid td.ng,.lg.ng{background:var(--err-bg)}.grid td.ck,.lg.ck{background:var(--warn-bg);color:var(--warn-fg)}.lg{padding:0 6px;border-radius:4px}
 .grid td.hit{cursor:pointer}.grid td.on{box-shadow:inset 0 0 0 2px var(--accent)}.grid .tt{font-size:.82rem;font-weight:700}.grid .tag{padding:1px 6px;font-size:.72rem}
 @media print{@page{size:A3 landscape;margin:7mm}header{display:none}.grid{font-size:7.5pt}.grid th,.grid td{min-width:0;padding:1px 2px}.grid .nm{position:static}.grid tbody{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}#gInfo{display:none}.dl{font-size:8pt}.dl tr{break-inside:avoid}.grid td.on{box-shadow:none}}
+:root{--pd-bg:#d9e4fb;--pd-fg:#1f4796}@media (prefers-color-scheme:dark){:root{--pd-bg:#26396b;--pd-fg:#c3d4ff}}
+.grid td.pd,.lg.pd,.tag.pd{background:var(--pd-bg);color:var(--pd-fg)}.lg.pd{font-weight:700}.grid .pl{display:block;font-size:.6rem;line-height:1.3;background:var(--pd-fg);color:var(--pd-bg);border-radius:3px;margin-top:1px;white-space:nowrap}.pdb{border:2px solid var(--pd-fg)}
 #login{max-width:430px;margin:8vh auto 0;width:100%}#login input[type=password]{width:100%}</style></head><body><div class="wrap">
 <header><h1>京町亭 freee照合</h1><span class="row"><span class="hint" id="status" role="status"></span><button class="sm" id="out" hidden>ログアウト</button></span></header>
 <form class="card" id="login" hidden>
@@ -332,29 +334,36 @@ function renderCmp(){
 }
 
 /* ===== 横並びの照合表（残業カウントと同じ並び）。大きい字＝月末集計、下の小さい字＝freee ===== */
+const isPend=r=>!!(r.f&&r.f.pend.length),others=r=>r.ck.filter(t=>!t.startsWith("申請中")); // 申請中は※と分けて見せる
 let gridDay=null,listOpen=false;
 const clk=v=>Math.floor((v%1440)/60)+":"+p2(v%60),dec1=v=>String(Math.round(v/60*100)/100);
 function gridRows(){const M=gm?.months?.[ymCmp];
   return staffNames(ymCmp).map(n=>{const s=saved[fileOf(ymCmp,n)],row=M?.rows.find(r=>norm(r.name)===norm(n));return {n,s,row,c:s||row?compare(ymCmp,s?s.P:null,M,row,gm?.settings||{}):null}}).filter(x=>x.c)}
 function gridHtml(L){
   const [y,mo]=ymCmp.split("-").map(Number),n=new Date(y,mo,0).getDate(),ds=Array.from({length:n},(_,i)=>({d:i+1,w:new Date(y,mo-1,i+1).getDay()}));
-  const cell=(main,sub,cls)=>`<td class="${cls}"><span>${esc(main)}</span>${sub==null?"":`<small>${esc(sub===""?"－":sub)}</small>`}</td>`;
+  const cell=(main,sub,cls,pend)=>`<td class="${cls}"><span>${esc(main)}</span>${sub==null?"":`<small>${esc(sub===""?"－":sub)}</small>`}${pend?'<b class="pl">申請中</b>':""}</td>`;
   const ROWS=[
     ["勤務",r=>[r.g?r.g.code||"休":fName(r.f),r.bad.code?fName(r.f):null]],
     ["開始",r=>{const a=r.g?r.g.start:r.f.s!=null?clk(r.f.s):"",b=r.f&&r.f.s!=null?clk(r.f.s):"";return [a,r.bad.code&&a!==b?b:null]}],
     ["終了",r=>{const a=r.g?r.g.end:r.f.e!=null?clk(r.f.e):"",b=r.f&&r.f.e!=null?clk(r.f.e):"";return [a,r.bad.code&&a!==b?b:null]}],
     ["実働",r=>{const v=r.g?r.g.min:fMin(r.f);return [v?dec1(v):"",r.bad.min?dec1(fMin(r.f)):null]}],
     ["残業",r=>{const v=r.g?r.g.over:fOver(r.f);return [v?dec1(v):"",r.bad.over?dec1(fOver(r.f)):null]}]];
-  const body=L.map(({n:nm,s,row,c},pi)=>{const t=c.tot;
+  const body=L.map(({n:nm,s,row,c},pi)=>{const t=c.tot,np=c.days.filter(isPend).length,nc=c.days.filter(r=>others(r).length).length;
     const tot=(g,f)=>{const a=row?g:f,df=row&&s&&g!==f;return `<td rowspan="5" class="tt${df?" ng":""}"><span>${dec1(a)}</span>${df?`<small>${dec1(f)}</small>`:""}</td>`};
     const res=!s?`<span class="tag">freee未送信</span>`:!row?`<span class="tag">照合前</span>`:c.ng?`<span class="tag ng">相違${c.ng}日</span>`:`<span class="tag ok">一致</span>`;
-    return `<tbody>${ROWS.map(([lab,fn],ri)=>`<tr>${ri?"":`<th rowspan="5" class="nm">${esc(nm)}<br>${res}${c.ck?` <span class="tag ck">※${c.ck}日</span>`:""}</th>`}<th class="lb">${lab}</th>${c.days.map(r=>{
-      if(!r.f&&!r.g)return "<td></td>";const [a,b]=fn(r),ck=ri===0&&r.ck.length;
-      return cell(a+(ck?"※":""),b,[b!=null?"ng":ck?"ck":"",(r.ng.length||r.ck.length)?"hit":"",gridDay&&gridDay[0]===nm&&gridDay[1]===r.d?"on":""].join(" ").trim()).replace("<td ",`<td data-p="${pi}" data-d="${r.d}" `)}).join("")}${ri?"":tot(t.gMin,t.fMin)+tot(t.gOver,t.fOver)}</tr>`).join("")}</tbody>`}).join("");
+    return `<tbody>${ROWS.map(([lab,fn],ri)=>`<tr>${ri?"":`<th rowspan="5" class="nm">${esc(nm)}<br>${res}${np?`<br><span class="tag pd">申請中${np}日</span>`:""}${nc?` <span class="tag ck">※${nc}日</span>`:""}</th>`}<th class="lb">${lab}</th>${c.days.map(r=>{
+      if(!r.f&&!r.g)return "<td></td>";const [a,b]=fn(r),ck=ri===0&&others(r).length,pd=ri===0&&isPend(r);
+      return cell(a+(ck?"※":""),b,[b!=null?"ng":pd?"pd":ck?"ck":"",(r.ng.length||r.ck.length)?"hit":"",gridDay&&gridDay[0]===nm&&gridDay[1]===r.d?"on":""].join(" ").trim(),pd).replace("<td ",`<td data-p="${pi}" data-d="${r.d}" `)}).join("")}${ri?"":tot(t.gMin,t.fMin)+tot(t.gOver,t.fOver)}</tr>`).join("")}</tbody>`}).join("");
   return `<div class="row" style="justify-content:space-between"><h2>照合表　${labelYM(ymCmp)}</h2><button class="noprint" id="gPr">印刷（A3横）</button></div>
-   <p class="hint">大きい字＝月末集計　／　<span class="lg ng">色付き</span>＝相違（下の小さい字がfreeeの値）　／　<span class="lg ck">※</span>＝freee側の要確認<span class="noprint">　／　色付きのマスを押すと内容が出ます</span></p>
-   <div class="scroll"><table class="grid"><thead><tr><th class="nm">氏名</th><th class="lb"></th>${ds.map(x=>`<th class="${dayCls(x.w)}">${x.d}<br>${DOW[x.w]}</th>`).join("")}<th>実働<br>合計</th><th>残業<br>合計</th></tr></thead>${body}</table></div><div id="gInfo"></div>${diffList(L)}`;
+   <p class="hint">大きい字＝月末集計　／　<span class="lg ng">色付き</span>＝相違（下の小さい字がfreeeの値）　／　<span class="lg pd">申請中</span>＝freeeでまだ承認されていない　／　<span class="lg ck">※</span>＝freee側の要確認<span class="noprint">　／　色付きのマスを押すと内容が出ます</span></p>
+   <div class="scroll"><table class="grid"><thead><tr><th class="nm">氏名</th><th class="lb"></th>${ds.map(x=>`<th class="${dayCls(x.w)}">${x.d}<br>${DOW[x.w]}</th>`).join("")}<th>実働<br>合計</th><th>残業<br>合計</th></tr></thead>${body}</table></div><div id="gInfo"></div>${pendList(L)}${diffList(L)}`;
 }
+// freeeで承認待ちの申請だけをまとめる
+function pendList(L){
+  const P=L.map(x=>({n:x.n,a:x.c.days.filter(isPend)})).filter(x=>x.a.length),k=P.reduce((s,x)=>s+x.a.length,0);
+  if(!L.some(x=>x.s))return "";
+  if(!k)return '<h2>freeeで申請中</h2><p class="hint">申請中のものはありません。</p>';
+  return `<h2>freeeで申請中　<span class="tag pd">${k}日分</span></h2><p class="hint">freeeでまだ承認されていない日です。承認されたら、その人を貼り付け直すと消えます。</p><div class="scroll pdb"><table class="dl"><thead><tr><th class="l">氏名</th><th>日付</th><th>申請の種類</th><th>freeeの勤務</th><th>打刻</th><th class="l">備考</th></tr></thead><tbody>${P.map(({n,a})=>a.map((r,i)=>`<tr>${i?"":`<td class="l" rowspan="${a.length}"><b>${esc(n)}</b></td>`}<td class="${dayCls(r.w)}">${r.d}日（${DOW[r.w]}）</td><td><span class="tag pd">${esc(r.f.pend.join("・"))}</span></td><td>${esc(fName(r.f))}${r.f.shift?`（${clock(r.f.s)}～${clock(r.f.e)}）`:""}</td><td>${fPunch(r.f)||"なし"}</td><td class="wrapc">${esc(r.f.memo)}</td></tr>`).join("")).join("")}</tbody></table></div>`}
 // 相違のある日について、元の勤務とどう違うかを文章で並べる
 function diffList(L){
   const rows=L.filter(x=>x.s&&x.row).map(({n,c})=>{const a=c.days.filter(r=>r.ng.length);
@@ -363,7 +372,7 @@ function diffList(L){
   if(!gm)return "";
   return `<h2>相違の内容</h2>`+(rows?`<div class="scroll"><table class="dl"><thead><tr><th class="l">氏名</th><th>日付</th><th>月末集計<br>（元 → 変更後）</th><th>freee</th><th class="l">どう違うか</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="hint">送信済みの人に相違はありません。</p>')}
 function gridInfo(L){const b=$("#gInfo"),x=gridDay&&L.find(p=>p.n===gridDay[0]),r=x&&x.c.days[gridDay[1]-1];if(!r){b.innerHTML="";return}
-  b.innerHTML=`<div class="card"><b>${esc(x.n)}　${r.d}日（${DOW[r.w]}）</b><div>${r.ng.map(t=>`<div><span class="tag ng">相違</span> ${esc(t)}</div>`).join("")}${r.ck.map(t=>`<div><span class="tag ck">要確認</span> ${esc(t)}</div>`).join("")}</div>${r.f?`<div class="hint">freeeの打刻：${fPunch(r.f)||"なし"}${r.f.memo?`　／　備考：${esc(r.f.memo)}`:""}</div>`:""}</div>`}
+  b.innerHTML=`<div class="card"><b>${esc(x.n)}　${r.d}日（${DOW[r.w]}）</b><div>${r.ng.map(t=>`<div><span class="tag ng">相違</span> ${esc(t)}</div>`).join("")}${isPend(r)?`<div><span class="tag pd">申請中</span> ${esc(r.f.pend.join("・"))}の申請が、freeeでまだ承認されていません</div>`:""}${others(r).map(t=>`<div><span class="tag ck">要確認</span> ${esc(t)}</div>`).join("")}</div>${r.f?`<div class="hint">freeeの打刻：${fPunch(r.f)||"なし"}${r.f.memo?`　／　備考：${esc(r.f.memo)}`:""}</div>`:""}</div>`}
 function renderGrid(){
   const el=$("#cmp"),kids=[...el.children],i=kids.findIndex(k=>k.classList.contains("scroll"));if(i<0)return;
   const L=gridRows(),g=document.createElement("section");g.className="gridsec";g.innerHTML=gridHtml(L);
