@@ -59,8 +59,7 @@ td.bad{background:var(--err-bg);color:var(--err-fg);font-weight:700}
 :root{--pd-bg:#d9e4fb;--pd-fg:#1f4796}@media (prefers-color-scheme:dark){:root{--pd-bg:#26396b;--pd-fg:#c3d4ff}}
 .grid td.pd,.lg.pd,.tag.pd{background:var(--pd-bg);color:var(--pd-fg)}.lg.pd{font-weight:700}.grid .pl{display:block;font-size:.6rem;line-height:1.3;background:var(--pd-fg);color:var(--pd-bg);border-radius:3px;margin-top:1px;white-space:nowrap}.pdb{border:2px solid var(--pd-fg)}
 #tip{position:fixed;z-index:50;max-width:min(460px,calc(100vw - 16px));background:var(--surface);border:2px solid var(--accent);border-radius:8px;padding:8px 12px;font-size:.88rem;line-height:1.6;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}@media print{#tip{display:none}}
-:root{--mm-fg:#6a2c91}@media (prefers-color-scheme:dark){:root{--mm-fg:#e6c8fa}}
-.mk{font-style:normal;font-weight:400;font-size:.8em;color:var(--mm-fg);margin-left:1px;vertical-align:super;line-height:0}
+.mk{font-style:normal}
 #login{max-width:430px;margin:8vh auto 0;width:100%}#login input[type=password]{width:100%}</style></head><body><div class="wrap">
 <header><h1>京町亭 freee照合</h1><span class="row"><span class="hint" id="status" role="status"></span><button class="sm" id="out" hidden>ログアウト</button></span></header>
 <form class="card" id="login" hidden>
@@ -338,14 +337,14 @@ function renderCmp(){
 
 /* ===== 横並びの照合表（残業カウントと同じ並び）。大きい字＝月末集計、下の小さい字＝freee ===== */
 const hasMemo=r=>!!(r.f&&r.f.memo); // freeeの備考に何か入っている日
-const isPend=r=>!!(r.f&&r.f.pend.length),others=r=>r.ck.filter(t=>!t.startsWith("申請中")); // 申請中は※と分けて見せる
+const isPend=r=>!!(r.f&&r.f.pend.length),others=r=>r.ck.filter(t=>!t.startsWith("申請中")); // 申請中は要確認と分けて見せる
 let gridDay=null,listOpen=false;
 const clk=v=>Math.floor((v%1440)/60)+":"+p2(v%60),dec1=v=>String(Math.round(v/60*100)/100);
 function gridRows(){const M=gm?.months?.[ymCmp];
   return staffNames(ymCmp).map(n=>{const s=saved[fileOf(ymCmp,n)],row=M?.rows.find(r=>norm(r.name)===norm(n));return {n,s,row,c:s||row?compare(ymCmp,s?s.P:null,M,row,gm?.settings||{}):null}}).filter(x=>x.c)}
 function gridHtml(L){
   const [y,mo]=ymCmp.split("-").map(Number),n=new Date(y,mo,0).getDate(),ds=Array.from({length:n},(_,i)=>({d:i+1,w:new Date(y,mo-1,i+1).getDay()}));
-  const cell=(main,sub,cls,pend,memo)=>`<td class="${cls}"><span>${esc(main)}${memo?'<i class="mk">備</i>':""}</span>${sub==null?"":`<small>${esc(sub===""?"－":sub)}</small>`}${pend?'<b class="pl">申請中</b>':""}</td>`;
+  const cell=(main,sub,cls,pend,memo)=>`<td class="${cls}"><span>${esc(main)}${memo?'<i class="mk">※</i>':""}</span>${sub==null?"":`<small>${esc(sub===""?"－":sub)}</small>`}${pend?'<b class="pl">申請中</b>':""}</td>`;
   const ROWS=[
     ["勤務",r=>[r.g?r.g.code||"休":fName(r.f),r.bad.code?fName(r.f):null]],
     ["開始",r=>{const a=r.g?r.g.start:r.f.s!=null?clk(r.f.s):"",b=r.f&&r.f.s!=null?clk(r.f.s):"";return [a,r.bad.code&&a!==b?b:null]}],
@@ -355,11 +354,11 @@ function gridHtml(L){
   const body=L.map(({n:nm,s,row,c},pi)=>{const t=c.tot,np=c.days.filter(isPend).length,nc=c.days.filter(r=>others(r).length).length;
     const tot=(g,f,lab)=>{const a=row?g:f,df=row&&s&&g!==f;return `<td rowspan="5" class="tt${df?" ng":""}"${df?` data-t="${lab}合計：freeeが ${hm(Math.abs(f-g))} ${f>g?"多い":"少ない"}（月末集計 ${hm(g)}／freee ${hm(f)}）" data-p="${pi}"`:""}><span>${dec1(a)}</span>${df?`<small>${dec1(f)}</small>`:""}</td>`};
     const res=!s?`<span class="tag">freee未送信</span>`:!row?`<span class="tag">照合前</span>`:c.ng?`<span class="tag ng">相違${c.ng}日</span>`:`<span class="tag ok">一致</span>`;
-    return `<tbody>${ROWS.map(([lab,fn],ri)=>`<tr>${ri?"":`<th rowspan="5" class="nm">${esc(nm)}<br>${res}${np?`<br><span class="tag pd">申請中${np}日</span>`:""}${nc?` <span class="tag ck">※${nc}日</span>`:""}</th>`}<th class="lb">${lab}</th>${c.days.map(r=>{
+    return `<tbody>${ROWS.map(([lab,fn],ri)=>`<tr>${ri?"":`<th rowspan="5" class="nm">${esc(nm)}<br>${res}${np?`<br><span class="tag pd">申請中${np}日</span>`:""}${nc?`<br><span class="tag ck">要確認${nc}日</span>`:""}</th>`}<th class="lb">${lab}</th>${c.days.map(r=>{
       if(!r.f&&!r.g)return "<td></td>";const [a,b]=fn(r),ck=ri===0&&others(r).length,pd=ri===0&&isPend(r),mm=ri===0&&hasMemo(r);
-      return cell(a+(ck?"※":""),b,[b!=null?"ng":pd?"pd":ck?"ck":"",(r.ng.length||r.ck.length||hasMemo(r))?"hit":"",gridDay&&gridDay[0]===nm&&gridDay[1]===r.d?"on":""].join(" ").trim(),pd,mm).replace("<td ",`<td data-p="${pi}" data-d="${r.d}" `)}).join("")}${ri?"":tot(t.gMin,t.fMin,"実働")+tot(t.gOver,t.fOver,"残業")}</tr>`).join("")}</tbody>`}).join("");
+      return cell(a,b,[b!=null?"ng":pd?"pd":ck?"ck":"",(r.ng.length||r.ck.length||hasMemo(r))?"hit":"",gridDay&&gridDay[0]===nm&&gridDay[1]===r.d?"on":""].join(" ").trim(),pd,mm).replace("<td ",`<td data-p="${pi}" data-d="${r.d}" `)}).join("")}${ri?"":tot(t.gMin,t.fMin,"実働")+tot(t.gOver,t.fOver,"残業")}</tr>`).join("")}</tbody>`}).join("");
   return `<div class="row" style="justify-content:space-between"><h2>照合表　${labelYM(ymCmp)}</h2><button class="noprint" id="gPr">印刷（A3横）</button></div>
-   <p class="hint">大きい字＝月末集計　／　<span class="lg ng">色付き</span>＝相違（下の小さい字がfreeeの値）　／　<span class="lg pd">申請中</span>＝freeeでまだ承認されていない　／　<span class="lg ck">※</span>＝freee側の要確認　／　<i class="mk">備</i>＝freeeの備考あり<span class="noprint">　／　印や色の付いたマスにカーソルを合わせると内容が出ます</span></p>
+   <p class="hint">大きい字＝月末集計　／　<span class="lg ng">色付き</span>＝相違（下の小さい字がfreeeの値）　／　<span class="lg pd">申請中</span>＝freeeでまだ承認されていない　／　<span class="lg ck">オレンジ</span>＝freee側の要確認　／　※＝freeeの備考あり<span class="noprint">　／　印や色の付いたマスにカーソルを合わせると内容が出ます</span></p>
    <div class="scroll"><table class="grid"><thead><tr><th class="nm">氏名</th><th class="lb"></th>${ds.map(x=>`<th class="${dayCls(x.w)}">${x.d}<br>${DOW[x.w]}</th>`).join("")}<th>実働<br>合計</th><th>残業<br>合計</th></tr></thead>${body}</table></div><div id="gInfo"></div>${pendList(L)}${diffList(L)}${memoList(L)}`;
 }
 // freeeで承認待ちの申請だけをまとめる
